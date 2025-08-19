@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Sensor;
 use Carbon\Carbon;
+use Illuminate\Support\Arr;
 
 class SensorController extends Controller
 {
@@ -67,32 +68,37 @@ class SensorController extends Controller
      */
     private function applyDateFilter($query, Request $request)
     {
-        if ($request->filled(['start_date', 'end_date'])) {
-            $query->whereBetween('created_at', [
-                Carbon::parse($request->start_date)->startOfDay(),
-                Carbon::parse($request->end_date)->endOfDay(),
-            ]);
-        } elseif ($request->filled('start_date')) {
-            $query->whereDate('created_at', '>=', $request->start_date);
-        } elseif ($request->filled('end_date')) {
-            $query->whereDate('created_at', '<=', $request->end_date);
+        try {
+            if ($request->filled(['start_date', 'end_date'])) {
+                $query->whereBetween('created_at', [
+                    Carbon::parse($request->start_date)->startOfDay(),
+                    Carbon::parse($request->end_date)->endOfDay(),
+                ]);
+            } elseif ($request->filled('start_date')) {
+                $query->whereDate('created_at', '>=', Carbon::parse($request->start_date));
+            } elseif ($request->filled('end_date')) {
+                $query->whereDate('created_at', '<=', Carbon::parse($request->end_date));
+            }
+        } catch (\Exception $e) {
+            // Log atau abaikan agar tidak fatal error
         }
     }
+
 
     /**
      * Apply pH filters to the query.
      */
     private function applyPhFilter($query, Request $request)
     {
-        if ($request->filled('ph') && $request->ph !== 'all') {
+        if ($request->filled('ph') && in_array($request->ph, ['acid', 'neutral', 'base'])) {
             match ($request->ph) {
                 'acid' => $query->where('ph', '<', 7.5),
                 'neutral' => $query->whereBetween('ph', [7.5, 8.5]),
                 'base' => $query->where('ph', '>', 8.5),
-                default => null
             };
         }
     }
+
 
     /**
      * Apply suhu (temperature) filters to the query.

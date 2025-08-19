@@ -149,6 +149,11 @@ function getKualitasLabel(value) {
     let ph = $("#ph").val();
     let suhu = $("#suhu").val();
     let kekeruhan = $("#kekeruhan").val();
+    if (!startDate && !endDate && ph === "all" && suhu === "all" && kekeruhan === "all") {
+        const today = new Date().toISOString().slice(0, 10); // Format YYYY-MM-DD
+        startDate = today;
+        endDate = today;
+    }
 
     $.ajax({
         url: "{{ route('history.filter') }}",
@@ -166,7 +171,7 @@ function getKualitasLabel(value) {
             tableBody.empty(); 
             
             if (response.length === 0) {
-                tableBody.append('<tr><td colspan="4">🔍 Data tidak ditemukan</td></tr>');
+                tableBody.append('<tr><td colspan="6">🔍 Data tidak ditemukan</td></tr>');
             } else {
                response.forEach(function(data) {
                 let createdAt = new Date(data.created_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" });
